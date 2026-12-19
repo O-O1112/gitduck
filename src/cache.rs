@@ -59,7 +59,7 @@ impl VirtualPath {
     }
 }
 
-#[derive(Debug, Clone, PartialEq, Eq, Hash)]
+#[derive(Debug, Clone, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct BranchKey {
     pub owner: String,
     pub repo: String,
@@ -168,6 +168,8 @@ pub struct Store {
     pub branches: HashMap<(String, String), Vec<GhBranch>>,
     pub trees: HashMap<BranchKey, BranchCache>,
     pub pending_batches: HashMap<BranchKey, PendingBatch>,
+    pub conflicts: Vec<(BranchKey, String)>,
+    pub commit_prefix: String,
     /// Local-only storage for Windows Explorer noise files (desktop.ini, ~$*, *.tmp).
     pub noise_files: HashMap<String, Vec<u8>>,
 }
@@ -182,8 +184,37 @@ impl Store {
             branches: HashMap::new(),
             trees: HashMap::new(),
             pending_batches: HashMap::new(),
+            conflicts: Vec::new(),
+            commit_prefix: "GITDUCK".to_string(),
             noise_files: HashMap::new(),
         }
+    }
+
+    pub fn owners(&self) -> Vec<String> {
+        let mut set: BTreeMap<String, String> = BTreeMap::new();
+        set.insert(self.account_login.to_lowercase(), self.account_login.clone());
+        for repo in &self.repos {
+            let key = repo.owner.login.to_lowercase();
+            set.entry(key).or_insert_with(|| repo.owner.login.clone());
+        }
+        let mut list: Vec<String> = set.into_values().collect();
+        list.sort_by(|a, b| {
+            let a_self = a.eq_ignore_ascii_case(&self.account_login);
+            let b_self = b.eq_ignore_ascii_case(&self.account_login);
+            match (a_self, b_self) {
+                (true, false) => std::cmp::Ordering::Less,
+                (false, true) => std::cmp::Ordering::Greater,
+                _ => a.to_lowercase().cmp(&b.to_lowercase()),
+            }
+        });
+        list
+    }
+
+    pub fn clear_tree_cache(&mut self) {
+        let pending_keys: BTreeSet<BranchKey> = self.pending_batches.keys().cloned().collect();
+        self.trees.retain(|k, _| pending_keys.contains(k));
+        self.branches.clear();
+        self.conflicts.clear();
     }
 
     pub fn stage_put(&mut self, key: BranchKey, rel_path: String, bytes: Vec<u8>) {
@@ -399,6 +430,32 @@ mod tests {
             .collect();
         assert_eq!(map.get("a.txt").map(|v| v.as_slice()), Some(b"new".as_slice()));
         assert_eq!(map.get("b.txt").map(|v| v.as_slice()), Some(b"failed".as_slice()));
+    }
+
+    #[test]
+    fn owners_lists_personal_account_first_then_orgs() {
+        let mut store = Store::new("alice".into());
+        store.repos = vec![
+            GhRepo {
+                name: "a".into(),
+                owner: crate::github::GhUser { login: "zeta-org".into() },
+                default_branch: "main".into(),
+                private: false,
+            },
+            GhRepo {
+                name: "b".into(),
+                owner: crate::github::GhUser { login: "alpha-org".into() },
+                default_branch: "main".into(),
+                private: true,
+            },
+            GhRepo {
+                name: "c".into(),
+                owner: crate::github::GhUser { login: "alice".into() },
+                default_branch: "main".into(),
+                private: false,
+            },
+        ];
+        assert_eq!(store.owners(), vec!["alice", "alpha-org", "zeta-org"]);
     }
 
     #[test]

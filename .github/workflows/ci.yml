@@ -21,6 +21,8 @@ jobs:
           node-version: "22"
 
       - name: Run Rust core tests
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
         run: cargo test
 
       - name: Build desktop frontend

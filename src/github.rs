@@ -112,6 +112,15 @@ struct UpdateRefBody<'a> {
     force: bool,
 }
 
+pub fn is_conflict_error(err: &str) -> bool {
+    let lower = err.to_lowercase();
+    lower.contains("409")
+        || lower.contains("422")
+        || lower.contains("fast forward")
+        || lower.contains("not a fast-forward")
+        || lower.contains("protected branch")
+}
+
 #[derive(Debug, Clone)]
 pub enum StagedChange {
     PutFile { rel_path: String, bytes: Vec<u8> },
@@ -163,18 +172,31 @@ impl GitHubClient {
     }
 
     pub fn list_repos(&self) -> Result<Vec<GhRepo>, String> {
-        let resp = self
-            .req_get("https://api.github.com/user/repos?per_page=100&sort=updated&affiliation=owner")
-            .send()
-            .map_err(|e| format!("GitHub /user/repos request failed: {e}"))?;
-        if !resp.status().is_success() {
-            return Err(format!(
-                "GitHub /user/repos returned HTTP {}",
-                resp.status()
-            ));
+        let mut all = Vec::new();
+        for page in 1..=5 {
+            let url = format!(
+                "https://api.github.com/user/repos?per_page=100&page={page}&sort=updated&affiliation=owner,organization_member"
+            );
+            let resp = self
+                .req_get(&url)
+                .send()
+                .map_err(|e| format!("GitHub /user/repos request failed: {e}"))?;
+            if !resp.status().is_success() {
+                return Err(format!(
+                    "GitHub /user/repos returned HTTP {}",
+                    resp.status()
+                ));
+            }
+            let batch: Vec<GhRepo> = resp
+                .json()
+                .map_err(|e| format!("Parse /user/repos failed: {e}"))?;
+            let count = batch.len();
+            all.extend(batch);
+            if count < 100 {
+                break;
+            }
         }
-        resp.json()
-            .map_err(|e| format!("Parse /user/repos failed: {e}"))
+        Ok(all)
     }
 
     pub fn list_branches(&self, owner: &str, repo: &str) -> Result<Vec<GhBranch>, String> {

@@ -17,8 +17,10 @@ flowchart LR
 
 - **Flat default-branch mode (on by default)**: Open `U:\<account>\<repo>\` directly to your default branch's files without clicking through an extra `main\` folder. Toggle off anytime for full multi-branch browsing.
 - **Right-click → New Folder creates a Private Repo**: Creating a folder under `U:\<account>\` waits for Windows Explorer to finish renaming (`New Folder` / `新增資料夾`) before calling `POST /user/repos` (`private: true`, `auto_init: true`).
-- **Atomic batch commits with retry queue**: Dragging 20 files into a folder coalesces them into **one single commit** after a 3-second quiet window. Transient failures are requeued automatically so edits are never silently lost.
-- **Windows Explorer noise filter**: Traps `desktop.ini`, `Thumbs.db`, `~$*`, `*.tmp`, and `.DS_Store` locally so OS metadata never pollutes your Git history.
+- **GitHub Organizations support**: Browse both your personal account and organization repositories cleanly under `U:\<owner-or-org>\<repo>\` with owner filter pills inside the manager.
+- **System Tray & Toast Notifications (`v0.2.0`)**: Closing the window while mounted minimizes cleanly to the Windows system tray (right-click to show, open drive, sync now, or safely unmount & quit). Optional native Windows toast alerts notify you when each atomic commit finishes.
+- **Conflict-aware atomic commits**: Dragging 20 files into a folder coalesces them into **one single commit** (with customizable commit suffix tag). Transient network errors requeue automatically; non-fast-forward / protected branch conflicts (`409` / `422`) surface clearly instead of looping forever.
+- **Refresh Trees button**: Clear cached remote directory trees on demand to pull changes pushed by teammates without remounting.
 - **Soft-Geo Bento Desktop Manager (`gitduck-manager.exe`)**: Tauri v2 + React companion app featuring `Night Ops` and `Focus Light` editions, auto-mount on launch, free drive letter detection, live pending-sync badge with `Sync now`, clickable repo cards (open in Explorer or GitHub), and real-time sync activity logs.
 - **Zero-hardcode auth**: Reuses `GITHUB_TOKEN` env var if set, otherwise reads your existing `gh auth login` session.
 

@@ -1,6 +1,6 @@
 [package]
 name = "gitduck"
-version = "0.1.0"
+version = "0.2.0"
 edition = "2021"
 description = "GITDUCK — Mount your GitHub account, repositories, and branches as a real Windows virtual drive via WinFsp."
 license = "MIT"

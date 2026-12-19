@@ -1,7 +1,7 @@
 use crate::cache::{BranchCache, BranchKey, DirItem, Store, VirtualPath};
 use crate::events::EventLog;
 use crate::filter::{is_ignored_path, is_placeholder_folder_name, is_valid_repo_name};
-use crate::github::{GitHubClient, StagedChange};
+use crate::github::{is_conflict_error, GitHubClient, StagedChange};
 use std::ffi::c_void;
 use std::sync::{Arc, Mutex};
 use std::time::Duration;
@@ -179,8 +179,9 @@ impl GitDuckFs {
         match self.parse_path(raw_path) {
             VirtualPath::Root => Some((true, 0)),
             VirtualPath::Account { owner } => {
-                let login = self.store.lock().unwrap().account_login.clone();
-                if owner.eq_ignore_ascii_case(&login) {
+                let _ = self.ensure_repos_loaded();
+                let owners = self.store.lock().unwrap().owners();
+                if owners.iter().any(|o| o.eq_ignore_ascii_case(&owner)) {
                     Some((true, 0))
                 } else {
                     None
@@ -241,12 +242,16 @@ impl GitDuckFs {
     fn list_children(&self, raw_path: &str) -> Result<Vec<DirItem>> {
         match self.parse_path(raw_path) {
             VirtualPath::Root => {
-                let login = self.store.lock().unwrap().account_login.clone();
-                Ok(vec![DirItem {
-                    name: login,
-                    is_dir: true,
-                    size: 0,
-                }])
+                let _ = self.ensure_repos_loaded();
+                let owners = self.store.lock().unwrap().owners();
+                Ok(owners
+                    .into_iter()
+                    .map(|name| DirItem {
+                        name,
+                        is_dir: true,
+                        size: 0,
+                    })
+                    .collect())
             }
             VirtualPath::Account { owner } => {
                 self.ensure_repos_loaded()?;
@@ -261,12 +266,14 @@ impl GitDuckFs {
                         size: 0,
                     })
                     .collect();
-                for pending in &store.pending_new_repos {
-                    items.push(DirItem {
-                        name: pending.clone(),
-                        is_dir: true,
-                        size: 0,
-                    });
+                if owner.eq_ignore_ascii_case(&store.account_login) {
+                    for pending in &store.pending_new_repos {
+                        items.push(DirItem {
+                            name: pending.clone(),
+                            is_dir: true,
+                            size: 0,
+                        });
+                    }
                 }
                 items.sort_by(|a, b| a.name.to_lowercase().cmp(&b.name.to_lowercase()));
                 Ok(items)
@@ -413,15 +420,16 @@ fn flush_ready_batches(
     events: &EventLog,
     force: bool,
 ) {
-    let batches = {
+    let (batches, prefix) = {
         let Ok(mut s) = store.lock() else {
             return;
         };
-        s.take_ready_batches(force)
+        let p = s.commit_prefix.clone();
+        (s.take_ready_batches(force), p)
     };
 
     for (key, changes) in batches {
-        let summary = build_commit_message(&changes);
+        let summary = build_commit_message(&changes, &prefix);
         events.info(format!(
             "Syncing {} change(s) to {}/{}@{}...",
             changes.len(),
@@ -433,6 +441,15 @@ fn flush_ready_batches(
             Ok(sha) => {
                 let short = if sha.len() >= 7 { &sha[..7] } else { &sha };
                 events.success(format!("Committed {short}: {summary}"));
+            }
+            Err(err) if is_conflict_error(&err) => {
+                if let Ok(mut s) = store.lock() {
+                    s.conflicts.push((key.clone(), err.clone()));
+                }
+                events.error(format!(
+                    "Conflict on {}/{}@{} (remote changed or protected; refresh trees before retrying): {err}",
+                    key.owner, key.repo, key.branch
+                ));
             }
             Err(err) => {
                 // Requeue failed batch so transient network errors never silently lose user edits.
@@ -512,7 +529,12 @@ pub fn preload_winfsp_dll() {
     let _ = unsafe { windows_sys::Win32::System::LibraryLoader::LoadLibraryW(wide.as_ptr()) };
 }
 
-fn build_commit_message(changes: &[StagedChange]) -> String {
+pub fn build_commit_message(changes: &[StagedChange], prefix: &str) -> String {
+    let tag = if prefix.trim().is_empty() {
+        "GITDUCK"
+    } else {
+        prefix.trim()
+    };
     let mut puts = 0usize;
     let mut dels = 0usize;
     let mut single_name: Option<&str> = None;
@@ -536,15 +558,15 @@ fn build_commit_message(changes: &[StagedChange]) -> String {
 
     if let Some(name) = single_name {
         if dels == 1 {
-            return format!("Delete {name} via GITDUCK");
+            return format!("Delete {name} via {tag}");
         }
-        return format!("Update {name} via GITDUCK");
+        return format!("Update {name} via {tag}");
     }
 
     match (puts, dels) {
-        (p, 0) => format!("Upload/update {p} files via GITDUCK"),
-        (0, d) => format!("Delete {d} files via GITDUCK"),
-        (p, d) => format!("Sync {p} updated, {d} deleted via GITDUCK"),
+        (p, 0) => format!("Upload/update {p} files via {tag}"),
+        (0, d) => format!("Delete {d} files via {tag}"),
+        (p, d) => format!("Sync {p} updated, {d} deleted via {tag}"),
     }
 }
 

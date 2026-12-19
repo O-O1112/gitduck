@@ -1,0 +1,44 @@
+name: Release
+
+on:
+  push:
+    tags:
+      - "v*"
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Rust stable
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Build CLI binary
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: cargo build --release
+
+      - name: Build Soft-Geo Tauri v2 manager
+        working-directory: desktop
+        env:
+          LIBCLANG_PATH: C:\Program Files\LLVM\bin
+        run: |
+          npm ci
+          npx tauri build --no-bundle
+
+      - name: Publish GitHub Release assets
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            target/release/gitduck.exe
+            desktop/src-tauri/target/release/gitduck-manager.exe
+          generate_release_notes: true

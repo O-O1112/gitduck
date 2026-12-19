@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { invoke } from "@tauri-apps/api/core";
 
 interface RepoSummary {
+  owner: string;
   name: string;
   private: boolean;
   default_branch: string;
@@ -17,10 +18,14 @@ interface StateSnapshot {
   account_login: string | null;
   repo_count: number;
   repos: RepoSummary[];
+  owners: string[];
   mounted: boolean;
   drive: string;
   flat_mode: boolean;
   pending_count: number;
+  conflict_count: number;
+  commit_prefix: string;
+  toast_enabled: boolean;
   winfsp_installed: boolean;
   available_drives: string[];
   events: SyncEvent[];
@@ -29,6 +34,8 @@ interface StateSnapshot {
 const PREF_EDITION = "gitduck.edition";
 const PREF_DRIVE = "gitduck.drive";
 const PREF_FLAT = "gitduck.flatMode";
+const PREF_PREFIX = "gitduck.commitPrefix";
+const PREF_TOAST = "gitduck.toastEnabled";
 
 function DuckMark() {
   return (
@@ -80,8 +87,7 @@ function ExternalIcon() {
 
 export default function App() {
   const [edition, setEdition] = useState<"night-ops" | "focus">(() => {
-    const saved = localStorage.getItem(PREF_EDITION);
-    return saved === "focus" ? "focus" : "night-ops";
+    return localStorage.getItem(PREF_EDITION) === "focus" ? "focus" : "night-ops";
   });
   const [drive, setDrive] = useState<string>(
     () => localStorage.getItem(PREF_DRIVE) || "U:"
@@ -90,6 +96,14 @@ export default function App() {
     const saved = localStorage.getItem(PREF_FLAT);
     return saved === null ? true : saved === "true";
   });
+  const [commitPrefix, setCommitPrefix] = useState<string>(
+    () => localStorage.getItem(PREF_PREFIX) || "GITDUCK"
+  );
+  const [toastEnabled, setToastEnabled] = useState<boolean>(() => {
+    const saved = localStorage.getItem(PREF_TOAST);
+    return saved === null ? true : saved === "true";
+  });
+  const [ownerFilter, setOwnerFilter] = useState<string>("ALL");
 
   const [state, setState] = useState<StateSnapshot | null>(null);
   const [newRepo, setNewRepo] = useState("");
@@ -121,6 +135,7 @@ export default function App() {
 
         if (!autoMountedRef.current && snap.account_login) {
           autoMountedRef.current = true;
+          await invoke("set_preferences", { commitPrefix, toastEnabled });
           const preferred = snap.available_drives.includes(drive)
             ? drive
             : snap.available_drives[0] || "U:";
@@ -173,13 +188,44 @@ export default function App() {
     }
   };
 
-  const handleOpenExplorer = async (repo?: string) => {
-    await invoke("open_explorer", { subPath: repo ?? null });
+  const handleRefreshTrees = async () => {
+    const snap = await invoke<StateSnapshot>("refresh_trees");
+    setState(snap);
   };
 
-  const handleOpenGitHub = async (e: React.MouseEvent, repo: string) => {
+  const handleSavePrefix = async () => {
+    const clean = commitPrefix.trim() || "GITDUCK";
+    setCommitPrefix(clean);
+    localStorage.setItem(PREF_PREFIX, clean);
+    const snap = await invoke<StateSnapshot>("set_preferences", {
+      commitPrefix: clean,
+      toastEnabled,
+    });
+    setState(snap);
+  };
+
+  const handleToggleToast = async () => {
+    const next = !toastEnabled;
+    setToastEnabled(next);
+    localStorage.setItem(PREF_TOAST, String(next));
+    const snap = await invoke<StateSnapshot>("set_preferences", {
+      commitPrefix,
+      toastEnabled: next,
+    });
+    setState(snap);
+  };
+
+  const handleOpenExplorer = async (owner?: string, repo?: string) => {
+    await invoke("open_explorer", { owner: owner ?? null, subPath: repo ?? null });
+  };
+
+  const handleOpenGitHub = async (
+    e: React.MouseEvent,
+    owner: string,
+    repo: string
+  ) => {
     e.stopPropagation();
-    await invoke("open_github_repo", { repo });
+    await invoke("open_github_repo", { owner, repo });
   };
 
   const handleCreateRepo = async (e: React.FormEvent) => {
@@ -218,9 +264,12 @@ export default function App() {
       : state.available_drives
     : ["U:", "V:", "W:", "X:", "Y:", "Z:"];
 
-  const filteredRepos = (state?.repos ?? []).filter((r) =>
-    r.name.toLowerCase().includes(repoFilter.trim().toLowerCase())
-  );
+  const owners = state?.owners ?? [];
+  const filteredRepos = (state?.repos ?? []).filter((r) => {
+    const ownerOk = ownerFilter === "ALL" || r.owner === ownerFilter;
+    const textOk = r.name.toLowerCase().includes(repoFilter.trim().toLowerCase());
+    return ownerOk && textOk;
+  });
 
   return (
     <div className="sg-app">
@@ -229,6 +278,7 @@ export default function App() {
           <div className="sg-brand-pill">
             <DuckMark />
             <span>GITDUCK</span>
+            <span className="sg-ver">v0.2</span>
           </div>
           <div className={`sg-status-pill ${state?.mounted ? "is-live" : ""}`}>
             <span className="sg-dot" />
@@ -249,11 +299,20 @@ export default function App() {
         </div>
 
         <div className="sg-header-actions">
+          {state?.mounted && (
+            <button
+              className="sg-btn sg-btn-ghost"
+              onClick={handleRefreshTrees}
+              title="Clear cached remote directory trees"
+            >
+              Refresh Trees
+            </button>
+          )}
           <button
             className="sg-btn sg-btn-ghost"
             onClick={handleReconnect}
             disabled={busy}
-            title="Refresh GitHub account and repositories"
+            title="Refresh GitHub account and org repositories"
           >
             Refresh
           </button>
@@ -272,6 +331,17 @@ export default function App() {
         <div className="sg-alert">
           WinFsp runtime not found. Install it once in PowerShell:{" "}
           <code>winget install WinFsp.WinFsp</code>
+        </div>
+      )}
+
+      {state && state.conflict_count > 0 && (
+        <div className="sg-alert sg-alert-warn">
+          <span>
+            {state.conflict_count} sync conflict(s) detected (remote branch changed or protected).
+          </span>
+          <button className="sg-btn sg-btn-ghost" onClick={handleRefreshTrees}>
+            Refresh Trees
+          </button>
         </div>
       )}
 
@@ -298,7 +368,7 @@ export default function App() {
             <div>
               <div className="sg-switch-title">Flat default-branch</div>
               <div className="sg-switch-sub">
-                Skip extra main\ folder inside each repository
+                Closing window minimizes to tray while mounted
               </div>
             </div>
             <button
@@ -332,8 +402,19 @@ export default function App() {
         </div>
 
         <div className="sg-card">
-          <div className="sg-card-label">GitHub Account</div>
-          <div className="sg-account-name">
+          <div className="sg-row-between">
+            <div className="sg-card-label" style={{ marginBottom: 0 }}>
+              GitHub Account & Sync
+            </div>
+            <button
+              className="sg-btn sg-btn-ghost"
+              onClick={handleToggleToast}
+              title="Toggle Windows toast notifications on commit"
+            >
+              Toast: {toastEnabled ? "ON" : "OFF"}
+            </button>
+          </div>
+          <div className="sg-account-name" style={{ marginTop: 8 }}>
             {state === null
               ? "Connecting..."
               : state.account_login
@@ -342,11 +423,29 @@ export default function App() {
           </div>
           <div className="sg-account-meta">
             {state?.account_login
-              ? `${state.repo_count} owner repositories ready to mount`
+              ? `${state.repo_count} repos across ${Math.max(1, owners.length)} account/org(s)`
               : "Run `gh auth login` or set GITHUB_TOKEN"}
           </div>
 
-          <form className="sg-repo-form" onSubmit={handleCreateRepo}>
+          <div className="sg-row" style={{ marginTop: 10 }}>
+            <input
+              className="sg-input"
+              style={{ fontSize: 12, padding: "6px 10px" }}
+              placeholder="Commit suffix (e.g. GITDUCK)"
+              value={commitPrefix}
+              onChange={(e) => setCommitPrefix(e.target.value)}
+              onBlur={handleSavePrefix}
+            />
+            <button
+              className="sg-btn sg-btn-ghost"
+              type="button"
+              onClick={handleSavePrefix}
+            >
+              Save Tag
+            </button>
+          </div>
+
+          <form className="sg-repo-form" onSubmit={handleCreateRepo} style={{ paddingTop: 10 }}>
             <input
               className="sg-input"
               placeholder="new-private-repo"
@@ -367,18 +466,39 @@ export default function App() {
 
       <section className="sg-grid-bottom">
         <div className="sg-card">
-          <div className="sg-row-between" style={{ marginBottom: 10 }}>
+          <div className="sg-row-between" style={{ marginBottom: 8 }}>
             <div className="sg-card-label" style={{ marginBottom: 0 }}>
               Repositories ({filteredRepos.length})
             </div>
             <input
               className="sg-input"
-              style={{ maxWidth: 160, padding: "5px 10px", fontSize: 12 }}
+              style={{ maxWidth: 140, padding: "5px 10px", fontSize: 12 }}
               placeholder="Filter..."
               value={repoFilter}
               onChange={(e) => setRepoFilter(e.target.value)}
             />
           </div>
+
+          {owners.length > 1 && (
+            <div className="sg-owner-chips">
+              <button
+                className={`sg-owner-chip ${ownerFilter === "ALL" ? "is-active" : ""}`}
+                onClick={() => setOwnerFilter("ALL")}
+              >
+                All
+              </button>
+              {owners.map((own) => (
+                <button
+                  key={own}
+                  className={`sg-owner-chip ${ownerFilter === own ? "is-active" : ""}`}
+                  onClick={() => setOwnerFilter(own)}
+                >
+                  {own}
+                </button>
+              ))}
+            </div>
+          )}
+
           <div className="sg-scroll">
             {filteredRepos.length === 0 ? (
               <div className="sg-empty">
@@ -387,27 +507,33 @@ export default function App() {
             ) : (
               filteredRepos.map((repo) => (
                 <div
-                  key={repo.name}
+                  key={`${repo.owner}/${repo.name}`}
                   className={`sg-repo-item ${!state?.mounted ? "is-disabled" : ""}`}
-                  onClick={() => state?.mounted && handleOpenExplorer(repo.name)}
+                  onClick={() =>
+                    state?.mounted && handleOpenExplorer(repo.owner, repo.name)
+                  }
                   role="button"
                   tabIndex={0}
                   title={
                     state?.mounted
-                      ? `Open ${state.drive}\\${state.account_login}\\${repo.name} in Explorer`
+                      ? `Open ${state.drive}\\${repo.owner}\\${repo.name} in Explorer`
                       : "Mount drive first to open in Explorer"
                   }
                 >
                   <span className="sg-repo-name">
                     {repo.private ? <LockIcon /> : <FolderIcon />}
-                    <span>{repo.name}</span>
+                    <span>
+                      {owners.length > 1 && ownerFilter === "ALL"
+                        ? `${repo.owner}/${repo.name}`
+                        : repo.name}
+                    </span>
                   </span>
                   <span className="sg-repo-actions">
                     <span className="sg-repo-badge">{repo.default_branch}</span>
                     <button
                       className="sg-icon-btn"
-                      onClick={(e) => handleOpenGitHub(e, repo.name)}
-                      title={`Open ${repo.name} on GitHub`}
+                      onClick={(e) => handleOpenGitHub(e, repo.owner, repo.name)}
+                      title={`Open ${repo.owner}/${repo.name} on GitHub`}
                     >
                       <ExternalIcon />
                     </button>
@@ -430,7 +556,7 @@ export default function App() {
           <div className="sg-scroll">
             {(state?.events ?? []).length === 0 ? (
               <div className="sg-empty">
-                No activity yet. Mount the drive and drop files straight into Explorer.
+                Noise filter active: desktop.ini, Thumbs.db, ~$*, *.tmp are ignored automatically.
               </div>
             ) : (
               (state?.events ?? []).map((ev, idx) => (

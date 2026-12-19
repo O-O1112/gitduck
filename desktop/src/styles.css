@@ -490,3 +490,49 @@ body,
   font-size: 12.5px;
   padding: 12px 4px;
 }
+
+.sg-ver {
+  font-size: 10.5px;
+  font-weight: 700;
+  opacity: 0.72;
+  padding-left: 2px;
+}
+
+.sg-alert-warn {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  border-color: rgba(251, 191, 36, 0.35);
+  background: rgba(251, 191, 36, 0.14);
+  color: var(--sg-accent-amber);
+}
+
+.sg-owner-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 8px;
+}
+
+.sg-owner-chip {
+  padding: 3px 10px;
+  border-radius: 999px;
+  border: 1px solid var(--sg-border-subtle);
+  background: var(--sg-bg-surface-subtle);
+  color: var(--sg-text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  font-family: inherit;
+  cursor: pointer;
+}
+
+.sg-owner-chip.is-active {
+  background: var(--sg-accent-azure);
+  border-color: transparent;
+  color: #ffffff;
+}
+
+[data-sg-edition="night-ops"] .sg-owner-chip.is-active {
+  color: #0b101b;
+}
