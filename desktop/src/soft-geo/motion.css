@@ -1,0 +1,223 @@
+/* === Soft-Geo Elastic Kinetics & Multi-Preset Motion System === */
+:root,
+[data-sg-motion="elastic"] {
+  --sg-motion-ease: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sg-motion-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --sg-motion-dur: 280ms;
+  --sg-motion-float-dur: 3.4s;
+  --sg-motion-float-y: -5px;
+  --sg-motion-hover-y: -3px;
+  --sg-motion-press-scale: 0.94;
+  --sg-motion-wave-dur: 1.5s;
+  --sg-motion-star-dur: 18s;
+  --sg-motion-shimmer-opacity: 0.22;
+}
+
+[data-sg-motion="calm"] {
+  --sg-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --sg-motion-ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+  --sg-motion-dur: 340ms;
+  --sg-motion-float-dur: 4.8s;
+  --sg-motion-float-y: -3px;
+  --sg-motion-hover-y: -1.5px;
+  --sg-motion-press-scale: 0.98;
+  --sg-motion-wave-dur: 2.4s;
+  --sg-motion-star-dur: 34s;
+  --sg-motion-shimmer-opacity: 0.1;
+}
+
+[data-sg-motion="playful"] {
+  --sg-motion-ease: cubic-bezier(0.34, 1.85, 0.58, 1);
+  --sg-motion-ease-smooth: cubic-bezier(0.34, 1.56, 0.64, 1);
+  --sg-motion-dur: 260ms;
+  --sg-motion-float-dur: 2.3s;
+  --sg-motion-float-y: -8px;
+  --sg-motion-hover-y: -6px;
+  --sg-motion-press-scale: 0.9;
+  --sg-motion-wave-dur: 1.05s;
+  --sg-motion-star-dur: 9s;
+  --sg-motion-shimmer-opacity: 0.34;
+}
+
+[data-sg-motion="off"] {
+  --sg-motion-dur: 0ms;
+  --sg-motion-float-y: 0px;
+  --sg-motion-hover-y: 0px;
+  --sg-motion-press-scale: 1;
+  --sg-motion-shimmer-opacity: 0;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --sg-motion-dur: 0ms;
+    --sg-motion-float-y: 0px;
+    --sg-motion-hover-y: 0px;
+    --sg-motion-press-scale: 1;
+    --sg-motion-shimmer-opacity: 0;
+  }
+}
+
+@keyframes sg-float {
+  0%, 100% { transform: translateY(0px); }
+  50% { transform: translateY(var(--sg-motion-float-y)); }
+}
+
+@keyframes sg-blink {
+  0%, 44%, 48%, 94%, 98%, 100% { transform: scaleY(1); }
+  46%, 96% { transform: scaleY(0.12); }
+}
+
+@keyframes sg-squish {
+  0% { transform: scale(1, 1); }
+  30% { transform: scale(1.14, 0.86); }
+  65% { transform: scale(0.95, 1.06); }
+  100% { transform: scale(1, 1); }
+}
+
+@keyframes sg-star-spin {
+  from { transform: rotate(0deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes sg-pulse-ring {
+  0% { transform: scale(0.95); opacity: 0.65; }
+  75%, 100% { transform: scale(1.55); opacity: 0; }
+}
+
+@keyframes sg-shimmer {
+  0% { transform: translateX(-140%) skewX(-18deg); }
+  100% { transform: translateX(260%) skewX(-18deg); }
+}
+
+@keyframes sg-wave-bar {
+  0%, 100% { transform: scaleY(0.58); }
+  50% { transform: scaleY(1.08); }
+}
+
+@keyframes sg-spark-rise {
+  from { transform: scaleY(0.15); opacity: 0.2; }
+  to { transform: scaleY(1); opacity: 1; }
+}
+
+@keyframes sg-pop-in {
+  0% { opacity: 0; transform: scale(0.9) translateY(8px); }
+  100% { opacity: 1; transform: scale(1) translateY(0); }
+}
+
+@keyframes sg-drawer-right {
+  0% { opacity: 0; transform: translateX(36px); }
+  100% { opacity: 1; transform: translateX(0); }
+}
+
+@keyframes sg-drawer-bottom {
+  0% { opacity: 0; transform: translateY(36px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes sg-check-draw {
+  from { stroke-dashoffset: 24; }
+  to { stroke-dashoffset: 0; }
+}
+
+.sg-anim-float {
+  animation: sg-float var(--sg-motion-float-dur) var(--sg-motion-ease-smooth) infinite;
+}
+
+.sg-anim-blink {
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: sg-blink 5.2s ease-in-out infinite;
+}
+
+.sg-anim-squish {
+  animation: sg-squish 460ms var(--sg-motion-ease);
+}
+
+.sg-anim-star {
+  animation: sg-star-spin var(--sg-motion-star-dur) linear infinite;
+}
+
+.sg-anim-pulse-ring {
+  animation: sg-pulse-ring 2.2s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+}
+
+.sg-anim-shimmer {
+  animation: sg-shimmer 3.8s ease-in-out infinite;
+  opacity: var(--sg-motion-shimmer-opacity);
+}
+
+.sg-anim-wave {
+  transform-origin: center;
+  animation: sg-wave-bar var(--sg-motion-wave-dur) ease-in-out infinite;
+}
+
+.sg-anim-spark {
+  transform-origin: bottom;
+  animation: sg-spark-rise 540ms var(--sg-motion-ease) backwards;
+}
+
+.sg-anim-pop {
+  animation: sg-pop-in var(--sg-motion-dur) var(--sg-motion-ease) both;
+}
+
+.sg-anim-drawer-right {
+  animation: sg-drawer-right var(--sg-motion-dur) var(--sg-motion-ease) both;
+}
+
+.sg-anim-drawer-bottom {
+  animation: sg-drawer-bottom var(--sg-motion-dur) var(--sg-motion-ease) both;
+}
+
+.sg-anim-check {
+  stroke-dasharray: 24;
+  animation: sg-check-draw 260ms var(--sg-motion-ease-smooth) both;
+}
+
+.sg-anim-card {
+  transition:
+    transform var(--sg-motion-dur) var(--sg-motion-ease),
+    box-shadow var(--sg-motion-dur) var(--sg-motion-ease-smooth),
+    background-color 220ms ease,
+    border-color 220ms ease;
+}
+
+.sg-anim-card:hover {
+  transform: translateY(var(--sg-motion-hover-y));
+}
+
+.sg-anim-press {
+  transition:
+    transform var(--sg-motion-dur) var(--sg-motion-ease),
+    background-color 180ms ease,
+    filter 180ms ease;
+}
+
+.sg-anim-press:active {
+  transform: scale(var(--sg-motion-press-scale));
+}
+
+[data-sg-motion="off"] .sg-anim-float,
+[data-sg-motion="off"] .sg-anim-blink,
+[data-sg-motion="off"] .sg-anim-squish,
+[data-sg-motion="off"] .sg-anim-star,
+[data-sg-motion="off"] .sg-anim-pulse-ring,
+[data-sg-motion="off"] .sg-anim-shimmer,
+[data-sg-motion="off"] .sg-anim-wave,
+[data-sg-motion="off"] .sg-anim-spark,
+[data-sg-motion="off"] .sg-anim-pop {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sg-anim-float,
+  .sg-anim-blink,
+  .sg-anim-squish,
+  .sg-anim-star,
+  .sg-anim-pulse-ring,
+  .sg-anim-shimmer,
+  .sg-anim-wave,
+  .sg-anim-spark,
+  .sg-anim-pop {
+    animation: none !important;
+  }
+}

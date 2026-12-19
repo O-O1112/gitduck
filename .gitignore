@@ -1,0 +1,9 @@
+/target
+Cargo.lock
+desktop/node_modules
+desktop/dist
+desktop/src-tauri/target
+desktop/src-tauri/Cargo.lock
+*.log
+.DS_Store
+Thumbs.db

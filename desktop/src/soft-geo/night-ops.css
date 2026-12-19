@@ -1,0 +1,30 @@
+/* Edition Pack: Night Ops (AI Console, Telemetry & Quant Dark Theme) */
+[data-sg-edition="night-ops"] {
+  --sg-bg-canvas: #0B101B;
+  --sg-bg-surface: #131B2E;
+  --sg-bg-surface-subtle: #192338;
+  --sg-bg-navy: #1B2742;
+  --sg-bg-navy-elevated: #253456;
+  --sg-text-primary: #F1F5F9;
+  --sg-text-secondary: #94A3B8;
+  --sg-text-muted: #64748B;
+  --sg-text-on-navy: #FFFFFF;
+  --sg-accent-azure: #818CF8;
+  --sg-accent-indigo: #A5B4FC;
+  --sg-accent-mint: #2DD4BF;
+  --sg-accent-coral: #FB7185;
+  --sg-accent-amber: #FBBF24;
+  --sg-tint-azure: rgba(129, 140, 248, 0.18);
+  --sg-border-subtle: rgba(148, 163, 184, 0.22);
+  --sg-status-white-bg: rgba(45, 212, 191, 0.16);
+  --sg-status-white-text: #5EEAD4;
+  --sg-status-warn-bg: rgba(129, 140, 248, 0.2);
+  --sg-status-warn-text: #A5B4FC;
+  --sg-status-black-bg: rgba(251, 113, 133, 0.18);
+  --sg-status-black-text: #FDA4AF;
+  --sg-status-neutral-bg: rgba(148, 163, 184, 0.16);
+  --sg-status-neutral-text: #CBD5E1;
+  --sg-radius-card: 22px;
+  --sg-shadow-bento: 0 12px 32px rgba(0, 0, 0, 0.35);
+  --sg-shadow-navy: 0 18px 40px rgba(0, 0, 0, 0.45);
+}

@@ -1,0 +1,75 @@
+:root {
+  /* === Soft-Geo Primitives & Semantic Colors === */
+  --sg-bg-canvas: #F3F6FB;
+  --sg-bg-surface: #FFFFFF;
+  --sg-bg-surface-subtle: #F8FAFC;
+  --sg-bg-navy: #151D2E;
+  --sg-bg-navy-elevated: #1E293B;
+
+  --sg-text-primary: #151D2E;
+  --sg-text-secondary: #64748B;
+  --sg-text-muted: #94A3B8;
+  --sg-text-on-navy: #FFFFFF;
+  --sg-text-muted-on-navy: #94A3B8;
+
+  --sg-accent-azure: #3B5BFF;
+  --sg-accent-indigo: #6E82FF;
+  --sg-accent-mint: #2DD4BF;
+  --sg-accent-coral: #FB7185;
+  --sg-accent-amber: #FBBF24;
+
+  --sg-tint-azure: #EAEFFF;
+  --sg-tint-mint: #D1FAE5;
+  --sg-tint-coral: #FFE4E6;
+  --sg-tint-amber: #FEF3C7;
+
+  --sg-border-subtle: #E2E8F0;
+  --sg-border-navy: rgba(255, 255, 255, 0.12);
+
+  --sg-status-white-bg: #D1FAE5;
+  --sg-status-white-text: #059669;
+  --sg-status-warn-bg: #DBEAFE;
+  --sg-status-warn-text: #2563EB;
+  --sg-status-black-bg: #FFE4E6;
+  --sg-status-black-text: #E11D48;
+  --sg-status-neutral-bg: #F1F5F9;
+  --sg-status-neutral-text: #475569;
+
+  /* === Spacing Scale (4px Base) === */
+  --sg-space-xs: 4px;
+  --sg-space-sm: 8px;
+  --sg-space-md: 16px;
+  --sg-space-lg: 24px;
+  --sg-space-xl: 28px;
+  --sg-space-2xl: 32px;
+  --sg-space-3xl: 48px;
+
+  /* === Radius Hierarchy === */
+  --sg-radius-sm: 12px;
+  --sg-radius-md: 16px;
+  --sg-radius-lg: 24px;
+  --sg-radius-xl: 28px;
+  --sg-radius-2xl: 32px;
+  --sg-radius-card: 28px;
+  --sg-radius-pill: 999px;
+
+  /* === Elevation Shadows === */
+  --sg-shadow-bento: 0 10px 28px rgba(21, 29, 46, 0.06);
+  --sg-shadow-navy: 0 16px 36px rgba(21, 29, 46, 0.18);
+  --sg-shadow-focus: 0 0 0 3px rgba(59, 91, 255, 0.18);
+
+  /* === Typography === */
+  --sg-font-sans: "Noto Sans TC", "Inter", system-ui, -apple-system, sans-serif;
+}
+
+.sg-tabular {
+  font-variant-numeric: tabular-nums;
+}
+
+.sg-leaf {
+  border-radius: 36px 10px 36px 10px;
+}
+
+.sg-arch {
+  border-radius: 64px 64px 20px 20px;
+}
